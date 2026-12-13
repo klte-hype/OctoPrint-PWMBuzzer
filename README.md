@@ -52,7 +52,7 @@ After saving the configuration you'll want to go back to your OctoPrint client t
 Install via the bundled [Plugin Manager](https://docs.octoprint.org/en/master/bundledplugins/pluginmanager.html)
 or manually using this URL:
 
-    https://github.com/stealthmonkey99/OctoPrint-PWMBuzzer/archive/main.zip
+    https://github.com/klte-hype/OctoPrint-PWMBuzzer/archive/main.zip
 
 ## Configuration
 
