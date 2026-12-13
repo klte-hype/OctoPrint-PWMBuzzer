@@ -132,7 +132,7 @@ Finally, if you find the tune you generate is a little too slow (or too fast), y
 
 Try it out with this sample MIDI file:
 
-    https://github.com/stealthmonkey99/OctoPrint-PWMBuzzer/raw/main/assets/midi/plugins/pwmbuzzer/Twinkle.midi
+    https://github.com/klte-hype/OctoPrint-PWMBuzzer/raw/main/assets/midi/plugins/pwmbuzzer/Twinkle.midi
 
 ## Support & Contributing
 
