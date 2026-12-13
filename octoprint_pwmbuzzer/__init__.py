@@ -114,6 +114,9 @@ class PwmBuzzerPlugin(
     def get_template_configs(self):
         return []
 
+    def is_template_autoescaped(self):
+        return True
+
     ##~~ EventHandlerPlugin mixin
 
     def on_event(self, event, payload):
@@ -147,6 +150,9 @@ class PwmBuzzerPlugin(
         }
 
     ##~~ SimpleApiPlugin mixin
+
+    def is_api_protected(self):
+        return True
 
     def get_api_commands(self):
         return {

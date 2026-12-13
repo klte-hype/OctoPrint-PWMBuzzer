@@ -26,16 +26,15 @@ class M300FileParsingQueue():
         self._logger.setLevel(level=logging.DEBUG if enabled else logging.NOTSET)
 
     def _filter_m300_files(self, file):
-        if "machinecode" not in file["type"]:
+        if not file.get("type") or "machinecode" not in file["type"]:
             return False
 
         id = file["path"]
-        fileHash = "default"
-        if "hash" in file:
-            fileHash = file["hash"]
+        meta = file if M300_ANALYSIS_KEY in file else (self._file_manager.get_metadata("local", id) or {})
+        fileHash = meta.get("hash", file.get("hash", "default"))
 
-        if M300_ANALYSIS_KEY in file and fileHash in file[M300_ANALYSIS_KEY]:
-            return file[M300_ANALYSIS_KEY][fileHash]
+        if M300_ANALYSIS_KEY in meta and fileHash in meta[M300_ANALYSIS_KEY]:
+            return meta[M300_ANALYSIS_KEY][fileHash]
         else:
             self.needs_restart = True
             self._queue.put({
@@ -43,6 +42,7 @@ class M300FileParsingQueue():
                 "fileHash": fileHash
             })
             self._run_queue()
+            return False
 
     def _run_queue(self):
         if self._thread is not None and self._thread.is_alive():
@@ -69,7 +69,7 @@ class M300FileParsingQueue():
                 has_m300 = self.file_has_tune(id)
                 self._logger.debug("file '{0}' contains M300: {1}".format(id, has_m300))
                 processed[id] = fileHash
-                self._file_manager._storage_managers["local"].set_additional_metadata(path=id, key=M300_ANALYSIS_KEY, data=dict([(fileHash, has_m300)]), merge=True)
+                self._file_manager.set_additional_metadata("local", id, M300_ANALYSIS_KEY, dict([(fileHash, has_m300)]), merge=True)
 
         elapsed = time.time() - start_time
         if elapsed > FILE_PARSE_WARN_AFTER:
@@ -84,11 +84,11 @@ class M300FileParsingQueue():
 
     def get_tune_files(self):
         tune_files = dict()
-        all_files = self._file_manager._storage_managers["local"].list_files(filter=self._filter_m300_files)
+        all_files = self._file_manager.list_files(locations=["local"], filter=self._filter_m300_files, recursive=True).get("local")
         if all_files is not None:
             for key in all_files:
                 if all_files[key]["type"] == "folder":
-                    self._recurse_files(all_files[key], tune_files) 
+                    self._recurse_files(all_files[key], tune_files)
                 else:
                     tune_files[all_files[key]["path"]] = all_files[key]
 
@@ -99,7 +99,7 @@ class M300FileParsingQueue():
         # either the metadata already exists (e.g. a file was renamed/moved) or it will be queued
         # to process async (e.g. file added/edited)
         self._logger.info("Checking %s for %s" % (file_details.get("path"), M300_ANALYSIS_KEY))
-        metadata = self._file_manager._storage_managers["local"].get_metadata(file_details.get("path"))
+        metadata = self._file_manager.get_metadata("local", file_details.get("path"))
         file = {**file_details, **metadata}
         self._filter_m300_files(file)
 
@@ -132,16 +132,16 @@ class M300FileParsingQueue():
             if folder["children"][key]["type"] == "folder":
                self._recurse_clear(folder["children"][key])
             else:
-                self._file_manager._storage_managers["local"].remove_additional_metadata(path=folder["children"][key]["path"], key=M300_ANALYSIS_KEY)
+                self._file_manager.remove_additional_metadata("local", folder["children"][key]["path"], M300_ANALYSIS_KEY)
                 self._logger.debug("Cleared M300 Analysis metadata for: %s" % folder["children"][key]["path"])
 
     def debug_clear_metadata(self):
-        all_files = self._file_manager._storage_managers["local"].list_files()
+        all_files = self._file_manager.list_files(locations=["local"], recursive=True).get("local")
         if all_files is not None:
             for key in all_files:
                 if all_files[key]["type"] == "folder":
                     self._recurse_clear(all_files[key])
                 else:
-                    self._file_manager._storage_managers["local"].remove_additional_metadata(path=all_files[key]["path"], key=M300_ANALYSIS_KEY)
+                    self._file_manager.remove_additional_metadata("local", all_files[key]["path"], M300_ANALYSIS_KEY)
                     self._logger.debug("Cleared M300 Analysis metadata for: %s" % all_files[key]["path"])
         return
